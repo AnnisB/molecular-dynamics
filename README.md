@@ -1,14 +1,14 @@
 # Molecular Dynamics & Transport Coefficients
 
-Numerical study of stochastic particle dynamics, equilibrium distributions and transport coefficients in periodic potentials.
+Numerical simulation of stochastic particle dynamics, equilibrium distributions and transport coefficients in periodic potentials.
 
-**École des Ponts | Applied Mathematics | Julia**
+**École des Ponts | Applied Mathematics | Scientific Computing | Julia**
 
 ## Overview
 
-This project investigates the numerical simulation of overdamped Langevin dynamics and the estimation of transport coefficients using Monte Carlo methods.
+This project explores stochastic dynamics and Monte Carlo methods for estimating transport coefficients in particle systems.
 
-The particle dynamics are governed by the stochastic differential equation:
+The overdamped Langevin dynamics are governed by:
 
 $$
 dq_t=-V'(q_t)\,dt+\sqrt{\frac{2}{\beta}}\,dW_t
@@ -20,15 +20,11 @@ $$
 \pi_\beta(q)=\frac{e^{-\beta V(q)}}{Z_\beta}
 $$
 
-Two periodic potentials are considered:
+Two potentials, periodically extended over $[-\pi,\pi)$, are investigated:
 
-$$
-V_1(q)=(q^2-1)^2
-$$
-
-$$
-V_2(q)=\frac{1-\cos(q)}{2}
-$$
+| Quartic double-well potential | Cosine potential |
+|:---:|:---:|
+| $V_1(q)=(q^2-1)^2$ | $V_2(q)=\frac{1-\cos(q)}{2}$ |
 
 ## Numerical Methods
 
@@ -36,12 +32,12 @@ $$
 |---|---|
 | Euler-Maruyama | Numerical integration of stochastic dynamics |
 | Metropolis-Hastings | Markov chain Monte Carlo sampling |
-| MALA | Gradient-based Monte Carlo sampling |
+| MALA | Gradient-informed equilibrium sampling |
 | Rejection sampling | Independent sampling from the Gibbs distribution |
 
 ### Euler-Maruyama
 
-The stochastic dynamics are discretized using:
+The stochastic differential equation is discretized as:
 
 $$
 q_{n+1}=q_n-\Delta t V'(q_n)
@@ -49,16 +45,22 @@ q_{n+1}=q_n-\Delta t V'(q_n)
 \qquad \xi_n\sim\mathcal{N}(0,1)
 $$
 
-| Simple potential | Double-well potential |
+| Cosine potential | Double-well potential |
 |:---:|:---:|
 | ![](assets/euler_simple.png) | ![](assets/euler_double_well.png) |
 
-### Metropolis-Adjusted Langevin Algorithm
+*Convergence from a uniform initial distribution towards the invariant Gibbs distribution.*
+
+### Metropolis-Adjusted Langevin Algorithm (MALA)
 
 MALA combines gradient-based Langevin proposals with a Metropolis-Hastings acceptance correction to preserve the target distribution.
 
 <p align="center">
   <img src="assets/mala_convergence.png" width="85%" alt="MALA convergence"/>
+</p>
+
+<p align="center">
+  <i>Evolution of the particle distribution from uniform initialization at successive iteration counts.</i>
 </p>
 
 ### Stationarity of the Invariant Distribution
@@ -67,13 +69,15 @@ MALA combines gradient-based Langevin proposals with a Metropolis-Hastings accep
 |:---:|:---:|
 | ![](assets/euler_stationarity.png) | ![](assets/mala_stationarity.png) |
 
+*Evolution from Gibbs-distributed initial conditions to assess numerical preservation of the invariant distribution.*
+
 ## Transport Coefficients
 
-Transport coefficients are estimated from independent particle trajectories initialized at equilibrium.
+Transport coefficients are estimated through Monte Carlo simulations of independent Langevin trajectories initialized at equilibrium.
 
-### Green-Kubo and Einstein Formulas
+### Green-Kubo Formula
 
-The Green-Kubo estimator is based on the force autocorrelation function:
+The transport coefficient is estimated through the force autocorrelation function:
 
 $$
 \rho(T)=\beta\int_0^T
@@ -82,25 +86,39 @@ $$
 
 where $R(q)=-V'(q)$.
 
-The Einstein estimator uses the mean squared unwrapped displacement:
+<p align="center">
+  <img src="assets/green_kubo.png" width="95%" alt="Green-Kubo transport coefficient"/>
+</p>
+
+<p align="center">
+  <i>Evolution of the Green-Kubo estimator for the double-well potential (left) and cosine potential (right).</i>
+</p>
+
+### Einstein Formula
+
+The diffusion coefficient is estimated using the mean squared unwrapped displacement:
 
 $$
 D(T)=\frac{\mathbb{E}[(Q_T-Q_0)^2]}{2T}
 $$
 
-| Green-Kubo coefficient | Einstein diffusion coefficient |
-|:---:|:---:|
-| ![](assets/green_kubo.png) | ![](assets/einstein_diffusion.png) |
+<p align="center">
+  <img src="assets/einstein_diffusion.png" width="95%" alt="Einstein diffusion coefficient"/>
+</p>
+
+<p align="center">
+  <i>Evolution of the Einstein estimator for the double-well potential (left) and cosine potential (right).</i>
+</p>
 
 ### Theoretical Validation
 
-The asymptotic coefficients satisfy the complementary identity:
+The asymptotic transport coefficients satisfy:
 
 $$
 D+\rho=\frac{1}{\beta}
 $$
 
-The theoretical diffusion coefficient is obtained using the Lifson-Jackson formula:
+The reference diffusion coefficient for a periodic potential of period $L$ is computed using the Lifson-Jackson formula:
 
 $$
 D=\frac{L^2}{
@@ -111,16 +129,17 @@ $$
 
 ### Reproduced Numerical Results
 
-Results from 30,000 independent trajectories at $T=20$ and $\beta=1$:
+New simulations using 30,000 independent trajectories,
+$\beta=1$, $\Delta t=0.005$ and $T=20$:
 
 | Potential | Einstein | Green-Kubo | Sum | Theoretical diffusion |
 |---|---:|---:|---:|---:|
 | Cosine | 0.8881 | 0.1170 | 1.0051 | 0.8842 |
 | Double well | 0.0413 | 1.0098 | 1.0511 | $\approx 0$ |
 
-The estimated diffusion coefficient for the cosine potential differs from the theoretical prediction by only **0.44%**.
+For the cosine potential, the estimated diffusion coefficient differs from the theoretical prediction by only **0.44%**.
 
-For the double-well potential, the high periodic energy barrier makes asymptotic diffusion difficult to estimate over finite simulation times.
+For the double-well potential, the high periodic energy barrier makes asymptotic diffusion difficult to resolve over finite simulation times.
 
 ### Statistical Precision
 
@@ -128,17 +147,23 @@ For the double-well potential, the high periodic energy barrier makes asymptotic
   <img src="assets/variance_comparison.png" width="85%" alt="Comparison of estimator variability"/>
 </p>
 
-The experiments highlight the growing statistical uncertainty of the Green-Kubo estimator compared with the Einstein estimator.
+<p align="center">
+  <i>Comparison of the statistical variability of the Green-Kubo and Einstein estimators over time.</i>
+</p>
+
+The experiments highlight the increasing statistical uncertainty of the Green-Kubo estimator compared with the Einstein estimator.
 
 ## Repository Structure
 
-    molecular-dynamics/
-    ├── src/           # Potentials and numerical methods
-    ├── scripts/       # Simulations and visualization
-    ├── test/          # Numerical and statistical tests
-    ├── assets/        # Scientific figures
-    ├── Project.toml
-    └── README.md
+```text
+molecular-dynamics/
+├── src/           # Potentials and numerical methods
+├── scripts/       # Simulations and visualization
+├── test/          # Numerical and statistical tests
+├── assets/        # Scientific figures
+├── Project.toml
+└── README.md
+```
 
 ## Reproducibility
 
@@ -146,16 +171,22 @@ Requires Julia 1.10 or later.
 
 Run the numerical tests:
 
-    julia --project=. test/runtests.jl
+```bash
+julia --project=. test/runtests.jl
+```
 
 Run the simulations:
 
-    julia --project=. scripts/run_experiments.jl
+```bash
+julia --project=. scripts/run_experiments.jl
+```
 
-Generate updated figures:
+Generate the numerical figures:
 
-    python -m pip install -r scripts/requirements.txt
-    python scripts/plot_results.py
+```bash
+python -m pip install -r scripts/requirements.txt
+python scripts/plot_results.py
+```
 
 ## Project Background
 
@@ -163,7 +194,7 @@ Academic group project conducted at École des Ponts in 2024.
 
 **Contributors:** Romane Baril, Annis Boumahdi, Jules Evrols and Mathis Flouquet.
 
-The original report figures are presented alongside numerical results from a reconstructed implementation.
+The figures presented in the methodology and statistical analysis sections originate from the original project report. The source code and reproduced numerical results are based on a subsequent reconstruction of the numerical experiments.
 
 ## References
 
